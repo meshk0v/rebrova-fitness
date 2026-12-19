@@ -1,7 +1,8 @@
 // Все тексты, ссылки и вопросы мини-аппа. Менять можно только этот файл.
 window.DATA = {
-  // Куда уходит заполненная анкета: личный чат в Telegram (без @)
-  manager: 'rebrovass_as',
+  // Адрес бота, который принимает анкеты, и его ник (без @)
+  api: 'https://rebrova.146-0-73-140.sslip.io/lead',
+  bot: 'rebrovasashabot',
   channel: 'https://t.me/Rebrovass',
   video: '5SQHxwe3xoA',
 

@@ -1,0 +1,20 @@
+[Unit]
+Description=Telegram bot (Rebrova fitness)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=zvukoiskatel
+WorkingDirectory=/opt/rebrova-bot
+Environment=TZ=Europe/Moscow PYTHONUNBUFFERED=1
+ExecStart=/opt/rebrova-bot/.venv/bin/python bot.py
+Restart=always
+RestartSec=10
+MemoryMax=300M
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/rebrova-bot
+
+[Install]
+WantedBy=multi-user.target

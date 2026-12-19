@@ -68,6 +68,8 @@ h1 span{background:linear-gradient(100deg,#f0cf8a,var(--gold2));-webkit-backgrou
 .step{flex:1;padding:26px 0 20px;animation:in .25s ease-out}
 @keyframes in{from{opacity:0;transform:translateX(14px)}}
 .step h2{font-size:28px}
+.final{display:flex;flex-direction:column;justify-content:center}
+.final h2{margin-top:6px}
 .hint{color:var(--soft);margin:10px 0 24px}
 .field{width:100%;height:60px;padding:0 18px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-size:18px;font-weight:600}
 .field::placeholder{color:#8b7e73}

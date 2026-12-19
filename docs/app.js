@@ -1,5 +1,5 @@
 (() => {
-  const { questions: Q, manager, channel, video } = window.DATA;
+  const { questions: Q, api, bot, channel, video } = window.DATA;
   const tg = window.Telegram?.WebApp;
   const inTg = !!tg?.initData;
   const $ = (s, el = document) => el.querySelector(s);
@@ -27,10 +27,12 @@
   try { a = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch {} };
   const user = tg?.initDataUnsafe?.user;
-  if (user) {
+  const prefill = () => {
+    if (!user) return;
     a.name ??= [user.first_name, user.last_name].filter(Boolean).join(' ');
     if (user.username) a.contact ??= '@' + user.username;
-  }
+  };
+  prefill();
 
   const other = (q) => (a[q.id + 'Other'] || '').trim();
   const filled = (q) => {
@@ -45,8 +47,6 @@
     if (q.type === 'scale') return v + ' из 10';
     return v.trim();
   };
-  const message = () => 'Привет! Заполнила анкету предзаписи 🤍\n\n' + Q.map((q) => `${q.short}: ${answer(q)}`).join('\n');
-
   /* ---------- Экраны ---------- */
   // step: -1 главная, 0..Q.length-1 вопросы, Q.length проверка, Q.length+1 финал
   let step = -1, editing = false, timer;
@@ -65,7 +65,8 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   const back = () => {
-    if (editing || step > Q.length) { editing = false; go(Q.length); } else go(step - 1);
+    if (step > Q.length) go(-1);
+    else if (editing) { editing = false; go(Q.length); } else go(step - 1);
   };
   const next = () => {
     if (!filled(Q[step])) return;
@@ -130,41 +131,56 @@
   function review() {
     form.innerHTML = `${top(Q.length)}<div class="step"><h2>Проверь ответы</h2><p class="hint">Если что-то не так, нажми на ответ и поправь</p>
       <div class="review">${Q.map((q, i) => `<button data-edit="${i}"><small>${esc(q.title)}<em>Изменить</em></small><span>${esc(answer(q))}</span></button>`).join('')}</div></div>
-      <div class="foot"><p>Откроется чат с Александрой, там уже будет готовое сообщение с ответами. Нажми в нём «Отправить».</p>
-      <button class="btn gold" id="send">Открыть чат и отправить</button></div>`;
+      <div class="foot">${inTg ? '' : '<p>Анкета отправляется из Telegram. Открой нашего бота и заполни её там.</p>'}
+      <button class="btn gold" id="send">${inTg ? 'Отправить анкету' : 'Открыть бота'}</button></div>`;
     $$('[data-edit]', form).forEach((b) => b.onclick = () => { editing = true; go(+b.dataset.edit); });
-    $('#send').onclick = () => { send(); go(Q.length + 1); };
+    $('#send').onclick = inTg ? send : () => openLink(`https://t.me/${bot}`);
   }
 
-  const send = () => openLink(`https://t.me/${manager}?text=${encodeURIComponent(message())}`);
+  const ERRORS = {
+    429: 'Ты уже отправляла анкету сегодня. Менеджер скоро напишет тебе',
+    403: 'Закрой мини-апп, открой его снова из бота и отправь ещё раз. Ответы сохранились',
+  };
+  async function send() {
+    const btn = $('#send');
+    btn.disabled = true;
+    btn.textContent = 'Отправляем…';
+    let error = 'Не отправилось. Проверь интернет и нажми ещё раз';
+    const stop = new AbortController();
+    const limit = setTimeout(() => stop.abort(), 20000);
+    try {
+      const r = await fetch(api, {
+        method: 'POST',
+        signal: stop.signal,
+        body: JSON.stringify({ initData: tg.initData, answers: Q.map((q) => [q.short, answer(q)]) }),
+      });
+      error = r.ok ? '' : ERRORS[r.status] || 'Не отправилось. Попробуй ещё раз через минуту';
+    } catch {}
+    clearTimeout(limit);
+    if (error) {
+      toast(error);
+      btn.disabled = false;
+      btn.textContent = 'Отправить анкету';
+      return;
+    }
+    try { tg.HapticFeedback?.notificationOccurred('success'); } catch {}
+    a = {}; save(); prefill();
+    go(Q.length + 1);
+  }
 
   function done() {
-    form.innerHTML = `${top(Q.length)}<div class="step"><p class="script">Почти готово</p><h2>Отправь сообщение в чате</h2>
-      <p class="hint">Анкета дойдёт, когда ты нажмёшь «Отправить» в чате с Александрой. После этого менеджер напишет тебе, расскажет про форматы и стоимость и запишет на бесплатную консультацию.</p>
-      <button class="btn line" id="again">Открыть чат ещё раз</button>
-      <p class="hint" style="margin:26px 0 12px">Чат открылся пустым? Скопируй ответы и вставь их в сообщение.</p>
-      <button class="btn line" id="copy">Скопировать ответы</button></div>
-      <div class="foot"><p>А пока загляни в мой канал</p><button class="btn gold" id="chan">Зайти в канал</button></div>`;
-    $('#again').onclick = send;
+    form.innerHTML = `<div class="step final"><p class="script">Спасибо!</p><h2>Анкета отправлена</h2>
+      <p class="hint">Менеджер напишет тебе, расскажет про форматы и стоимость и запишет на бесплатную консультацию с тренером.</p></div>
+      <div class="foot"><p>А пока загляни в мой канал</p><button class="btn gold" id="chan">Зайти в канал</button>
+      <button class="btn line" id="home-btn">Вернуться к уроку</button></div>`;
     $('#chan').onclick = () => openLink(channel);
-    $('#copy').onclick = async () => {
-      try { await navigator.clipboard.writeText(message()); toast('Ответы скопированы'); }
-      catch { fallbackCopy(message()); }
-    };
+    $('#home-btn').onclick = () => go(-1);
   }
 
-  function fallbackCopy(text) {
-    const t = document.createElement('textarea');
-    t.value = text; t.style.cssText = 'position:fixed;opacity:0';
-    document.body.append(t); t.select();
-    const ok = document.execCommand('copy');
-    t.remove();
-    toast(ok ? 'Ответы скопированы' : 'Не получилось скопировать. Нажми «Открыть чат ещё раз»');
-  }
   function toast(text) {
     const t = $('#toast');
     t.textContent = text; t.hidden = false;
-    clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2500);
+    clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 4000);
   }
 
   /* ---------- Главная ---------- */
@@ -188,4 +204,9 @@
     const link = e.target.closest('a[href]');
     if (link && inTg) { e.preventDefault(); openLink(link.href); }
   });
+
+  // Кнопки бота открывают сразу нужный экран: ?s=form или ?s=lesson
+  const screen = new URLSearchParams(location.search).get('s');
+  if (screen === 'form') start();
+  if (screen === 'lesson') $('#lesson').scrollIntoView({ behavior: 'instant' });
 })();
