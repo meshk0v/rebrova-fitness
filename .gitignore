@@ -3,3 +3,4 @@ photo_*.jpg
 *.db*
 .venv/
 __pycache__/
+preview/
