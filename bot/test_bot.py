@@ -55,11 +55,11 @@ async def main():
             message_id=1, date=int(time.time()), chat=Chat(id=uid, type="private"), from_user=u, text=text)))
         return [type(c).__name__ for c in calls]
 
-    assert await say(5, "/start") == ["SendPhoto"]
-    assert "Анна &lt;b&gt;" in calls[0].caption and len(calls[0].caption) < 1024
+    assert await say(5, "/start") == ["SendRichMessage"]
+    assert "Анна &lt;b&gt;" in calls[0].rich_message.html and calls[0].rich_message.media[0].id == "hero"
     kb = calls[0].reply_markup.inline_keyboard
     assert len(kb) == 1 and len(kb[0]) == 1 and kb[0][0].web_app.url == B.APP_URL
-    assert await say(100, "/start") == ["SendPhoto", "SendMessage"]
+    assert await say(100, "/start") == ["SendRichMessage", "SendMessage"]
     assert await say(5, "привет") == ["SendMessage"]
 
     good = [["Имя и фамилия", "Анна <Тестова>"], ["Что мешает", "Сон & еда"]]
@@ -72,7 +72,7 @@ async def main():
 
         assert await post(init_data(5)) == 200
         assert [x.chat_id for x in calls] == [100, 5]
-        assert "Анна &lt;Тестова&gt;" in calls[0].text and "Сон &amp; еда" in calls[0].text
+        assert "Анна &lt;Тестова&gt;" in calls[0].rich_message.html and "Сон &amp; еда" in calls[0].rich_message.html
         assert calls[0].reply_markup.inline_keyboard[0][0].url == "https://t.me/anna_test"
 
         assert await post(init_data(5, token="2:other")) == 403
@@ -94,7 +94,7 @@ async def main():
         assert [await post(init_data(7)) for _ in range(6)] == [200] * 5 + [429]
         long = [["в" * 200, "&" * 900]] * 8
         assert await post(init_data(8), long) == 200
-        assert len(calls[0].text.replace("&amp;", "&")) < 4096
+        assert len(calls[0].rich_message.html) < 32768
     print("OK")
 
 asyncio.run(main())

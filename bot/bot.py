@@ -19,7 +19,8 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import CommandStart
 from aiogram.types import (BotCommand, FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup,
-                           MenuButtonWebApp, Message, WebAppInfo)
+                           InputMediaPhoto, InputRichMessage, InputRichMessageMedia, MenuButtonWebApp,
+                           Message, WebAppInfo)
 from aiogram.utils.web_app import safe_parse_webapp_init_data
 from aiohttp import web
 from dotenv import load_dotenv
@@ -34,14 +35,25 @@ ADMINS = [int(x) for x in (os.getenv("ADMIN_IDS") or "1152117807").split(",") if
 MAX_PER_DAY = 5          # анкет от одного человека за сутки
 INIT_DATA_TTL = 86400    # сколько живёт подпись Telegram, секунды
 
-WELCOME = """<b>Привет, {name}! 🤍</b>
-
-Здесь мой бесплатный урок «Рельеф строят, а не худеют»: почему рельефа нет, даже если ты худела, и в каком порядке действовать.
-
-Хочешь изменить своё тело? Заполни короткую анкету. После неё менеджер напишет тебе, расскажет про форматы и стоимость и запишет на бесплатную консультацию с тренером."""
-THANKS = """<b>Анкета получена 🤍</b>
-
-Менеджер напишет тебе, расскажет про форматы и стоимость и запишет на бесплатную консультацию с тренером."""
+# Оформление: Rich Messages, https://core.telegram.org/bots/api#rich-html-style
+WELCOME = """<img src="tg://photo?id=hero"/>
+<h2>Привет, {name}! 🤍</h2>
+<h4>🎬 Бесплатный урок</h4>
+<p><b>«Рельеф строят, а не худеют»</b></p>
+<ul><li>Почему рельефа нет, даже если ты худела</li>
+<li>В каком порядке действовать</li>
+<li>Моя система «Форма»: <b>Баланс, Набор, Скульптура</b></li></ul>
+<hr/>
+<h4>📝 Хочешь изменить своё тело?</h4>
+<p>Заполни короткую анкету, это займёт пару минут. После неё менеджер:</p>
+<ol><li>напишет тебе</li>
+<li>расскажет про форматы и стоимость</li>
+<li>запишет на <mark><b>бесплатную консультацию</b></mark> с тренером</li></ol>"""
+THANKS = """<h3>Анкета получена 🤍</h3>
+<p>Что будет дальше, менеджер:</p>
+<ol><li>напишет тебе</li>
+<li>расскажет про форматы и стоимость</li>
+<li>запишет на <mark><b>бесплатную консультацию</b></mark> с тренером</li></ol>"""
 ADMIN_NOTE = "👩‍💼 Вы администратор: новые анкеты будут приходить в этот чат."
 
 log = logging.getLogger("bot")
@@ -63,11 +75,15 @@ def start_keyboard():
         InlineKeyboardButton(text="🤍 Открыть урок и анкету", web_app=WebAppInfo(url=APP_URL), style="success")]])
 
 
+def welcome(name):
+    photo = InputRichMessageMedia(id="hero", media=InputMediaPhoto(media=FSInputFile(HERE / "hero.jpg")))
+    return InputRichMessage(html=WELCOME.format(name=escape(name)), media=[photo])
+
+
 @router.message(CommandStart())
 async def start(message: Message):
-    await message.answer_photo(FSInputFile(HERE / "hero.jpg"),
-                               caption=WELCOME.format(name=escape(message.from_user.first_name)),
-                               reply_markup=start_keyboard())
+    await message.bot.send_rich_message(message.chat.id, welcome(message.from_user.first_name),
+                                        reply_markup=start_keyboard())
     if message.from_user.id in ADMINS:
         await message.answer(ADMIN_NOTE)
 
@@ -83,12 +99,13 @@ async def anything_else(message: Message):
 def lead_message(row):
     lead_id, user_id, username, full_name, answers = row
     who = f'<a href="tg://user?id={user_id}">{escape(full_name)}</a>' + (f" @{username}" if username else "")
-    body = "\n\n".join(f"{escape(q)}\n<b>{escape(a)}</b>" for q, a in json.loads(answers))
+    rows = "".join(f"<tr><td>{escape(q)}</td><td><b>{escape(a)}</b></td></tr>" for q, a in json.loads(answers))
     kb = None
     if username:
         kb = InlineKeyboardMarkup(inline_keyboard=[[
             InlineKeyboardButton(text="💬 Написать", url=f"https://t.me/{username}")]])
-    return f"🔔 <b>Новая анкета №{lead_id}</b>\nИз Telegram: {who}\n\n{body}", kb
+    return (f"<h3>🔔 Новая анкета №{lead_id}</h3><p>Из Telegram: {who}</p>"
+            f"<table bordered striped>{rows}</table>"), kb
 
 
 async def deliver(bot, db):
@@ -103,7 +120,7 @@ async def deliver(bot, db):
         ok = False
         for admin in ADMINS:
             try:
-                await bot.send_message(admin, text, reply_markup=kb)
+                await bot.send_rich_message(admin, InputRichMessage(html=text), reply_markup=kb)
                 ok = True
             except Exception as e:
                 log.error("анкета %s не дошла администратору %s: %s", row[0], admin, e)
@@ -160,7 +177,7 @@ def build_web(bot, db):
         async def notify():
             await deliver(bot, db)
             try:
-                await bot.send_message(u.id, THANKS)
+                await bot.send_rich_message(u.id, InputRichMessage(html=THANKS))
             except TelegramAPIError:
                 pass  # человек не запускал бота, писать ему нельзя
         task = asyncio.create_task(notify())
