@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0909">
+  <title>Фитнес с Александрой Ребровой</title>
+  <meta name="description" content="Урок «Рельеф строят, а не худеют» и анкета предзаписи на фитнес-ведение от Александры Ребровой.">
+  <meta property="og:title" content="Фитнес с Александрой Ребровой">
+  <meta property="og:description" content="Бесплатный урок и анкета предзаписи на фитнес-ведение">
+  <meta property="og:image" content="https://meshk0v.github.io/rebrova-fitness/img/lesson.webp">
+  <link rel="icon" href="img/avatar.webp" type="image/webp">
+  <link rel="preload" href="fonts/manrope-cyr.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=1">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <main id="home">
+    <header class="hero">
+      <img src="img/hero.webp" alt="Александра Реброва" width="990" height="878">
+      <div class="hero-text">
+        <p class="script">Фитнес с Александрой Ребровой</p>
+        <h1>Начни хотеть <span>себя</span></h1>
+        <button class="btn gold" data-form>Заполнить анкету</button>
+        <button class="btn line" data-lesson>Смотреть урок</button>
+      </div>
+    </header>
+
+    <section id="lesson">
+      <h2>Рельеф строят, а&nbsp;не&nbsp;худеют</h2>
+      <div class="video" id="video">
+        <button id="play" aria-label="Включить урок">
+          <img src="img/lesson.webp" alt="" width="1280" height="720" loading="lazy">
+          <i><svg viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z"/></svg></i>
+        </button>
+      </div>
+      <a class="yt" id="yt" target="_blank" rel="noopener">Не включается? Открой на YouTube</a>
+      <p>Если ты худела, а рельефа всё нет, дело не в силе воли и не в том, что ты мало старалась. Чаще всего проблема в порядке действий: сначала сушат тело, а надо сначала строить мышцы.</p>
+
+      <h3>Что ты узнаешь</h3>
+      <ul class="learn">
+        <li>Почему до рельефа не худеют, а рельеф строят из мышц</li>
+        <li>Два фото с одинаковой мышечной массой при весе 50 и 56 кг</li>
+        <li>Система «Форма»: три этапа
+          <ol><li>Баланс</li><li>Набор</li><li>Скульптура</li></ol>
+        </li>
+        <li>Разборы Насти, Кати и Даши: с чего они начинали и к чему пришли</li>
+      </ul>
+    </section>
+
+    <section class="pre">
+      <p class="script">Анкета предзаписи</p>
+      <h2>Хочешь изменить своё тело?</h2>
+      <p>Заполни короткую анкету. После неё менеджер напишет тебе, расскажет про форматы и стоимость и запишет на бесплатную консультацию с тренером.</p>
+      <ul class="perks">
+        <li>Место с максимальной скидкой, которой нет в открытых продажах</li>
+        <li>Консультация с тренером из команды</li>
+        <li>Место закрепляется за тобой на 24 часа, а места у Саши и её команды всегда ограничены</li>
+      </ul>
+      <button class="btn gold" data-form>Заполнить анкету</button>
+      <p class="note">Это займёт всего пару минут</p>
+    </section>
+
+    <section class="channel">
+      <img src="img/avatar.webp" alt="" width="64" height="64" loading="lazy">
+      <h2>Приглашаю в мой канал</h2>
+      <p>Там я делюсь своими тренировками, рассказываю, как иду к целям, и говорю о том, что у меня непросто. Всё честно и без глянца.</p>
+      <p>И там уже собралось комьюнити девочек, которые горят спортом!</p>
+      <a class="btn line" data-channel target="_blank" rel="noopener">Зайти в канал</a>
+    </section>
+  </main>
+
+  <main id="form" hidden></main>
+  <div id="toast" role="status" hidden></div>
+
+  <script src="data.js?v=1"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>
