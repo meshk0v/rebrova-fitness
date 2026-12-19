@@ -28,7 +28,7 @@ from dotenv import load_dotenv
 HERE = Path(__file__).resolve().parent
 load_dotenv(HERE / ".env")
 # После обновления мини-аппа увеличьте v, иначе Telegram может показать старую версию
-APP_URL = "https://meshk0v.github.io/rebrova-fitness/?v=3"
+APP_URL = "https://meshk0v.github.io/rebrova-fitness/?v=4"
 ORIGIN = "https://meshk0v.github.io"
 PORT = 8097
 ADMINS = [int(x) for x in (os.getenv("ADMIN_IDS") or "1152117807").split(",") if x.strip()]
