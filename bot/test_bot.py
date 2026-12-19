@@ -57,6 +57,8 @@ async def main():
 
     assert await say(5, "/start") == ["SendPhoto"]
     assert "Анна &lt;b&gt;" in calls[0].caption and len(calls[0].caption) < 1024
+    kb = calls[0].reply_markup.inline_keyboard
+    assert len(kb) == 1 and len(kb[0]) == 1 and kb[0][0].web_app.url == B.APP_URL
     assert await say(100, "/start") == ["SendPhoto", "SendMessage"]
     assert await say(5, "привет") == ["SendMessage"]
 

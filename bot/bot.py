@@ -26,9 +26,9 @@ from dotenv import load_dotenv
 
 HERE = Path(__file__).resolve().parent
 load_dotenv(HERE / ".env")
-APP_URL = "https://meshk0v.github.io/rebrova-fitness/"
+# После обновления мини-аппа увеличьте v, иначе Telegram может показать старую версию
+APP_URL = "https://meshk0v.github.io/rebrova-fitness/?v=3"
 ORIGIN = "https://meshk0v.github.io"
-CHANNEL = "https://t.me/Rebrovass"
 PORT = 8097
 ADMINS = [int(x) for x in (os.getenv("ADMIN_IDS") or "1152117807").split(",") if x.strip()]
 MAX_PER_DAY = 5          # анкет от одного человека за сутки
@@ -58,17 +58,9 @@ def open_db(path):
     return db
 
 
-def app_button(text, screen="", style=None):
-    url = APP_URL + (f"?s={screen}" if screen else "")
-    return InlineKeyboardButton(text=text, web_app=WebAppInfo(url=url), style=style)
-
-
 def start_keyboard():
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [app_button("📝 Заполнить анкету", "form", "success")],
-        [app_button("🎬 Смотреть урок", "lesson")],
-        [InlineKeyboardButton(text="📍 Зайти в канал", url=CHANNEL)],
-    ])
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="🤍 Открыть урок и анкету", web_app=WebAppInfo(url=APP_URL), style="success")]])
 
 
 @router.message(CommandStart())
